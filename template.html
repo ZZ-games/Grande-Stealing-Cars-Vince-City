@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEON COAST — Open World Crime Sandbox</title>
+<link href="https://fonts.googleapis.com/css2?family=Monoton&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#1d1050;font-family:'Rajdhani',system-ui,sans-serif;color:#fff;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;pointer-events:none}
+#topright{right:22px;top:16px;text-align:right}
+#cash{font-size:40px;font-weight:700;color:#7dffb0;text-shadow:0 0 14px #1fe57a,0 2px 0 #063;letter-spacing:1px}
+#stars{margin-top:2px;font-size:30px;letter-spacing:4px}
+#stars span{color:rgba(255,255,255,.18)}#stars span.on{color:#ffd23f;text-shadow:0 0 12px #ff9d00}
+#stars span.flash{animation:fl .5s infinite alternate}@keyframes fl{to{opacity:.2}}
+#miniwrap{left:20px;bottom:56px;width:190px;height:190px;border-radius:50%;border:4px solid #ff4fa3;box-shadow:0 0 22px #ff2d8f,inset 0 0 12px #000;background:#123;overflow:hidden}
+#mini{width:100%;height:100%;display:block}
+#hpwrap{left:20px;bottom:26px;width:190px;height:16px;border:2px solid #2ef2ff;border-radius:9px;background:rgba(0,0,0,.5);overflow:hidden;box-shadow:0 0 10px #2ef2ff}
+#hp{height:100%;width:100%;background:linear-gradient(90deg,#ff2d6f,#ff9a6b);transition:width .15s}
+#speed{right:26px;bottom:22px;font-size:58px;font-weight:700;text-shadow:0 0 16px #2ef2ff;text-align:right;display:none}
+#speed small{font-size:18px;opacity:.8;margin-left:4px}
+.cbar{width:140px;height:8px;margin:2px 0 0 auto;border:2px solid #fff;border-radius:5px;overflow:hidden}.cbar i{display:block;height:100%;background:#7dffb0}
+#objective{left:20px;top:16px;font-size:20px;background:rgba(10,5,40,.55);padding:8px 14px;border-left:4px solid #ffd23f;border-radius:4px}
+#objective b{color:#ffd23f}
+#prompt{left:50%;bottom:90px;transform:translateX(-50%);font-size:26px;background:rgba(10,5,40,.6);padding:6px 18px;border-radius:6px;transition:opacity .15s;opacity:0}
+#prompt b{background:#fff;color:#111;padding:0 9px;border-radius:5px;margin-right:6px}
+#toast{left:50%;top:70px;transform:translate(-50%,-10px);font-size:26px;font-weight:700;opacity:0;transition:all .25s;text-shadow:0 2px 8px #000;background:rgba(10,5,40,.55);padding:6px 20px;border-radius:6px}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#cross{left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;display:none}
+#cross:before,#cross:after{content:'';position:absolute;background:#fff;box-shadow:0 0 4px #000}#cross:before{left:8px;top:0;width:2px;height:18px}#cross:after{top:8px;left:0;height:2px;width:18px}
+#wasted{inset:0;display:flex;align-items:center;justify-content:center;font-family:'Monoton',Impact,sans-serif;font-size:min(14vw,150px);color:#ff2d4f;text-shadow:0 0 30px #f00;background:radial-gradient(circle,rgba(0,0,0,.2),rgba(0,0,0,.75));opacity:0;transition:opacity .6s}
+#wasted.show{opacity:1}
+#siren{inset:0;box-shadow:inset 0 0 120px 20px #ff2244;animation:sir .6s infinite alternate;transition:opacity .4s;opacity:0}
+@keyframes sir{from{box-shadow:inset 0 0 120px 20px #ff2244}to{box-shadow:inset 0 0 120px 20px #2a5cff}}
+#overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;background:linear-gradient(180deg,rgba(29,16,80,.88),rgba(217,74,140,.82) 60%,rgba(255,154,107,.85));z-index:5;text-align:center;padding:20px}
+#overlay.hide{display:none}
+#title{font-family:'Monoton',Impact,sans-serif;font-size:min(11vw,110px);line-height:1;color:#fff;text-shadow:0 0 18px #ff2d8f,0 0 40px #2ef2ff}
+#sub{font-size:22px;letter-spacing:6px;margin:6px 0 26px;color:#ffe9b0}
+#startbtn{font-family:inherit;font-size:30px;font-weight:700;letter-spacing:4px;padding:12px 46px;border-radius:40px;border:3px solid #fff;background:#ff2d8f;color:#fff;cursor:pointer;box-shadow:0 0 28px #ff2d8f;pointer-events:auto}
+#startbtn:hover{background:#2ef2ff;color:#123;box-shadow:0 0 28px #2ef2ff}
+#controls{display:grid;grid-template-columns:auto auto;gap:4px 22px;margin-top:28px;font-size:19px;text-align:left;background:rgba(10,5,40,.5);padding:14px 26px;border-radius:10px}
+#controls b{color:#2ef2ff;text-align:right}
+#note{margin-top:14px;font-size:15px;opacity:.85;max-width:560px}
+
+html,body{height:100%;height:100dvh}
+#topright{right:22px;top:14px;text-align:right}
+#wpn{font-size:17px;font-weight:700;color:#2ef2ff;text-shadow:0 0 8px #2ef2ff;line-height:1.1}#wpn b{color:#fff;font-size:24px;text-shadow:0 2px 3px #000}#wpn i{color:#ffd23f;font-style:normal;font-size:14px}#wpn small{color:#fff;font-size:15px}
+#rankrow{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:2px;font-size:16px;font-weight:700;color:#b98cff;text-shadow:0 0 8px #9d5cff}#rank b{color:#fff}
+#xpbar{width:120px;height:8px;border:2px solid #b98cff;border-radius:6px;overflow:hidden;background:rgba(0,0,0,.4)}#xp{height:100%;background:#b98cff;width:0}
+#arwrap{left:20px;bottom:12px;width:190px;height:9px;border:2px solid #5aa7ff;border-radius:6px;background:rgba(0,0,0,.5);overflow:hidden;box-shadow:0 0 8px #5aa7ff}#ar{height:100%;background:#5aa7ff}
+#hpwrap{bottom:26px}#miniwrap{bottom:50px}
+#chal{right:22px;top:178px;width:250px;font-size:15px;background:rgba(10,5,40,.5);padding:8px 12px;border-radius:8px;border-left:3px solid #7dffb0}
+#chal b{color:#7dffb0;letter-spacing:2px;font-size:13px}#chal div{margin-top:5px;position:relative;padding-bottom:5px}#chal div i{position:absolute;left:0;bottom:0;height:3px;background:#7dffb0;border-radius:2px}
+#combo{left:50%;top:120px;transform:translateX(-50%);font-size:34px;font-weight:700;color:#2ef2ff;text-shadow:0 0 14px #2ef2ff;opacity:0;transition:opacity .2s;text-align:center;min-width:180px}#combo b{color:#ffd23f}#combo i{display:block;height:4px;background:#2ef2ff;margin-top:2px;border-radius:2px}
+#feed{right:22px;bottom:120px;text-align:right;font-size:20px;font-weight:700;text-shadow:0 2px 4px #000}#feed div{transition:opacity .5s,transform .5s}#feed div.out{opacity:0;transform:translateY(-10px)}
+.pop{position:fixed;transform:translate(-50%,-50%);font:700 20px Rajdhani,sans-serif;text-shadow:0 2px 4px #000;pointer-events:none;animation:popup .9s forwards;z-index:3}@keyframes popup{to{transform:translate(-50%,-180%);opacity:0}}
+#banner{left:50%;top:26%;transform:translate(-50%,-50%) scale(.9);text-align:center;opacity:0;transition:all .3s}#banner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#bannerT{font-family:Monoton,Impact,sans-serif;font-size:min(8vw,60px);text-shadow:0 0 22px currentColor,0 3px 0 #000}#bannerS{font-size:22px;font-weight:700;text-shadow:0 2px 4px #000;margin-top:4px}
+#tutor{left:50%;top:14px;transform:translate(-50%,-20px);opacity:0;transition:opacity .35s,transform .35s;z-index:4;background:rgba(12,6,34,.85);border:2px solid #2ef2ff;box-shadow:0 0 18px rgba(46,242,255,.45);border-radius:10px;padding:9px 20px;font-size:21px;font-weight:600;white-space:nowrap;max-width:92vw}
+#tutor.show{opacity:1;transform:translate(-50%,0)}
+kbd{display:inline-block;min-width:24px;padding:1px 8px;border-radius:5px;background:#fff;color:#111;font:700 16px Rajdhani,sans-serif;text-align:center;box-shadow:0 3px 0 #999;margin:0 2px}
+#cross.ads:before,#cross.ads:after{background:#7dffb0}
+#hitmark{left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;opacity:0;transition:opacity .1s}#hitmark:before,#hitmark:after{content:'';position:absolute;left:16px;top:0;width:2px;height:34px;background:#fff;transform:rotate(45deg);box-shadow:0 0 4px #000}#hitmark:after{transform:rotate(-45deg)}#hitmark.on{opacity:1}#hitmark.kill:before,#hitmark.kill:after{background:#ff2d4f}
+#lockon{width:40px;height:40px;margin:-20px 0 0 -20px;border:2px solid #ff2d4f;border-radius:50%;box-shadow:0 0 10px #ff2d4f;display:none;transform:translate(0,0)}
+#scope{inset:0;display:none;background:radial-gradient(circle at center,transparent 0,transparent 33vmin,#000 33.5vmin)}#scope:before,#scope:after{content:'';position:absolute;background:#000}#scope:before{left:50%;top:0;bottom:0;width:2px}#scope:after{top:50%;left:0;right:0;height:2px}
+#hurt{inset:0;box-shadow:inset 0 0 140px 40px rgba(255,0,40,.8);opacity:0;transition:opacity .2s}
+#title{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:9vh;z-index:9;background:linear-gradient(180deg,rgba(29,16,80,.55),rgba(217,74,140,.3) 60%,rgba(255,154,107,.45));text-align:center;pointer-events:none}#title.show{display:flex}
+.ttl{display:flex;flex-direction:column;line-height:.92}.tag{letter-spacing:6px;color:#ffe9b0;font-size:20px;margin-top:6px}
+.nc,.nc2{font:400 min(12vw,110px,15vh) Monoton,Impact,sans-serif;color:#fff}.nc{text-shadow:0 0 18px #ff2d8f,0 0 40px #ff2d8f}.nc2{text-shadow:0 0 18px #2ef2ff,0 0 40px #2ef2ff}
+#menu{position:fixed;inset:0;z-index:10;display:none;align-items:center;justify-content:center;background:rgba(6,3,18,.6)}#menu.show{display:flex}
+#menu.titlem{background:none;align-items:flex-end;padding-bottom:9vh}
+.mbox{width:min(640px,92vw);max-height:84vh;overflow:auto;background:rgba(14,8,34,.92);border:2px solid #ff4fa3;box-shadow:0 0 30px rgba(255,45,143,.45);border-radius:14px;padding:16px 22px}
+#menu.titlem .mbox{background:none;border:none;box-shadow:none;width:min(420px,90vw)}
+#menuT{font:400 min(40px,6vh) Monoton,Impact,sans-serif;text-align:center;text-shadow:0 0 16px #ff2d8f;margin-bottom:4px}#menuS{text-align:center;font-size:17px;opacity:.9;margin-bottom:8px}#menuS b{color:#7dffb0}
+.mi{display:flex;justify-content:space-between;gap:16px;padding:9px 16px;margin:4px 0;border-radius:10px;font-size:min(21px,3vh);font-weight:700;background:rgba(255,255,255,.05);border:2px solid transparent}
+.mi b{color:#7dffb0}.mi.sel{background:#ff2d8f;border-color:#fff;box-shadow:0 0 18px #ff2d8f}.mi.sel b{color:#fff}.mi.dis{opacity:.55;background:none}.mi.dis b{color:#ffd23f}
+#menu.titlem .mi{justify-content:center;font-size:min(26px,3.6vh);letter-spacing:4px;border-radius:40px;border-color:rgba(255,255,255,.5);background:rgba(10,5,40,.5)}#menu.titlem .mi b{display:none}#menu.titlem .mi.sel b{display:inline;font-size:15px;letter-spacing:1px}
+#menuH{text-align:center;font-size:15px;margin-top:10px;opacity:.85}
+#loading{position:fixed;inset:0;z-index:20;background:#0b0614;overflow:hidden}
+#lsA,#lsB{position:absolute;inset:0;width:100%;height:100%;transition:opacity 1.2s ease}
+#lsVignette{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.65))}
+#lsTitle{position:absolute;left:5vw;bottom:10vh;line-height:.9}#lsTip{position:absolute;left:5vw;bottom:4vh;max-width:60vw;font-size:19px;font-weight:600;color:#ffe9b0;text-shadow:0 2px 4px #000;transition:opacity .5s}
+#lsSpin{position:absolute;right:4vw;bottom:5vh;display:flex;align-items:center;gap:12px;font-size:16px;font-weight:700;letter-spacing:4px;text-shadow:0 2px 4px #000}#lsSpin i{width:30px;height:30px;border-radius:50%;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+body:not(.ingame) .hud{display:none}
+@media (max-height:700px){#miniwrap{width:150px;height:150px}#hpwrap,#arwrap{width:150px}#cash{font-size:30px}#speed{font-size:44px}#chal{top:160px;width:210px;font-size:13px}}
+@media (max-height:520px){#chal{display:none}#miniwrap{width:118px;height:118px}}
+</style></head><body>
+<canvas id="c"></canvas>
+<div class="hud" id="siren"></div><div class="hud" id="hurt"></div>
+<div class="hud" id="topright"><div id="wpn"></div><div id="cash">$ 0</div><div id="stars"></div><div id="rankrow"><span id="rank"></span><div id="xpbar"><div id="xp"></div></div></div></div>
+<div class="hud" id="objective"></div>
+<div class="hud" id="chal"></div>
+<div class="hud" id="miniwrap"><canvas id="mini" width="380" height="380"></canvas></div>
+<div class="hud" id="hpwrap"><div id="hp"></div></div><div class="hud" id="arwrap"><div id="ar"></div></div>
+<div class="hud" id="speed"></div>
+<div class="hud" id="combo"></div>
+<div class="hud" id="feed"></div>
+<div class="hud" id="prompt"></div>
+<div class="hud" id="toast"></div>
+<div class="hud" id="banner"><div id="bannerT"></div><div id="bannerS"></div></div>
+<div class="hud" id="tutor"></div>
+<div class="hud" id="cross"></div><div class="hud" id="hitmark"></div><div class="hud" id="lockon"></div>
+<div class="hud" id="scope"></div>
+<div class="hud" id="wasted"></div>
+<div id="title"><div class="ttl"><span class="nc">NEON</span><span class="nc2">COAST</span></div><div class="tag">AN ORIGINAL OPEN-WORLD CRIME SANDBOX</div></div>
+<div id="menu"><div class="mbox"><div id="menuT"></div><div id="menuS"></div><div id="menuL"></div><div id="menuH"></div></div></div>
+<div id="loading"><canvas id="lsA"></canvas><canvas id="lsB"></canvas><div id="lsVignette"></div>
+  <div id="lsTitle"><div class="nc">NEON</div><div class="nc2">COAST</div></div><div id="lsTip"></div>
+  <div id="lsSpin"><i></i><span>LOADING</span></div></div>
+<script>// Original console-style loading screen: full-bleed illustrated panels drawn on canvas, cross-fading.
+const TIPS = [
+  'Press J for a job. Chain jobs back to back for bigger pay.','Drift with SPACE and hit ramps for combo cash.','30 hidden packages glow green around the city.','Touch a red skull to start a rampage.','Rank up to unlock the sniper, rocket launcher, minigun and tank.',
+  'Sunset Motors sells everything on four wheels — even a tank.',
+  'Neon Body Works will respray your ride and shake off the cops.',
+  'Hold F to shoot with auto lock-on, or hold Q to aim down sights.',
+  'Arrow keys swing the camera around.',
+  'Burger Shack patches you up for $25.',
+  'Tab opens the weapon wheel. C and X cycle weapons.',
+  'Save at Ocean View Apts — you respawn there.',
+  'Press T for the sandbox menu: spawn cars, weapons, change the time.',
+];
+function rnd(s) { return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+
+function sky(g, w, h, top, mid, bot) {
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, top); gr.addColorStop(0.55, mid); gr.addColorStop(1, bot);
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+}
+function sun(g, x, y, r) {
+  const gr = g.createLinearGradient(0, y - r, 0, y + r); gr.addColorStop(0, '#fff3a8'); gr.addColorStop(0.5, '#ff9a4b'); gr.addColorStop(1, '#ff2d8f');
+  g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip(); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+  g.fillStyle = 'rgba(40,10,60,.55)'; for (let i = 0; i < 7; i++) { const yy = y + r * 0.1 + i * r * 0.13; g.fillRect(x - r, yy, r * 2, 2 + i * 1.6); }
+  g.restore();
+}
+function palm(g, x, y, s, col) {
+  g.strokeStyle = col; g.fillStyle = col; g.lineWidth = s * 0.06; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + s * 0.25, y - s * 0.6, x + s * 0.12, y - s); g.stroke();
+  const tx = x + s * 0.12, ty = y - s;
+  for (let i = 0; i < 8; i++) {
+    const a = -Math.PI + i * Math.PI / 7 + (i % 2) * 0.1, L = s * (0.45 + (i % 3) * 0.08);
+    g.beginPath(); g.moveTo(tx, ty);
+    g.quadraticCurveTo(tx + Math.cos(a) * L * 0.6, ty + Math.sin(a) * L * 0.4 - s * 0.1, tx + Math.cos(a) * L, ty + Math.sin(a) * L * 0.5 + s * 0.18);
+    g.lineWidth = s * 0.05; g.stroke();
+  }
+}
+function skyline(g, w, base, h, col, seed, neon) {
+  const r = rnd(seed); let x = -20;
+  while (x < w + 20) {
+    const bw = 30 + r() * 80, bh = h * (0.3 + r() * 0.7);
+    g.fillStyle = col; g.fillRect(x, base - bh, bw, bh);
+    if (r() < 0.3) { g.fillRect(x + bw * 0.4, base - bh - 30, 3, 30); }
+    if (neon) {
+      for (let yy = base - bh + 10; yy < base - 8; yy += 12) for (let xx = x + 5; xx < x + bw - 6; xx += 10) if (r() < 0.35) { g.fillStyle = r() < 0.5 ? 'rgba(255,220,150,.75)' : 'rgba(120,230,255,.6)'; g.fillRect(xx, yy, 4, 5); }
+      if (r() < 0.35) { g.save(); g.shadowBlur = 16; g.shadowColor = g.strokeStyle = r() < 0.5 ? '#ff2d8f' : '#2ef2ff'; g.lineWidth = 3; g.strokeRect(x + 4, base - bh + 6, bw - 8, 10); g.restore(); }
+    }
+    x += bw + 2 + r() * 6;
+  }
+}
+function car(g, x, y, s, body, glow) {
+  g.save(); g.translate(x, y); g.scale(s, s);
+  g.shadowBlur = 30; g.shadowColor = glow;
+  g.fillStyle = body;
+  g.beginPath(); g.moveTo(-200, 0); g.lineTo(-195, -38); g.quadraticCurveTo(-150, -50, -90, -52); g.quadraticCurveTo(-40, -95, 30, -92);
+  g.quadraticCurveTo(90, -88, 130, -55); g.quadraticCurveTo(190, -48, 205, -25); g.lineTo(205, 0); g.closePath(); g.fill();
+  g.shadowBlur = 0;
+  g.fillStyle = 'rgba(160,230,255,.35)'; g.beginPath(); g.moveTo(-70, -54); g.quadraticCurveTo(-30, -85, 25, -84); g.lineTo(95, -56); g.closePath(); g.fill();
+  g.strokeStyle = glow; g.lineWidth = 3; g.beginPath(); g.moveTo(-190, -18); g.lineTo(200, -18); g.stroke();
+  g.fillStyle = '#05030a'; for (const wx of [-125, 125]) { g.beginPath(); g.arc(wx, 0, 30, 0, 7); g.fill(); g.strokeStyle = '#ccc'; g.lineWidth = 4; g.beginPath(); g.arc(wx, 0, 17, 0, 7); g.stroke(); }
+  g.fillStyle = '#ff2d4f'; g.fillRect(-200, -34, 8, 10);
+  g.fillStyle = '#fff6c0'; g.shadowBlur = 25; g.shadowColor = '#fff'; g.fillRect(196, -34, 9, 8);
+  g.restore();
+}
+function grid(g, w, h, y0, col) {
+  g.save(); g.strokeStyle = col; g.lineWidth = 2; g.shadowBlur = 10; g.shadowColor = col;
+  for (let i = -20; i <= 20; i++) { g.beginPath(); g.moveTo(w / 2 + i * 30, y0); g.lineTo(w / 2 + i * w * 0.18, h); g.stroke(); }
+  for (let k = 0; k < 12; k++) { const y = y0 + Math.pow(k / 12, 2) * (h - y0); g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+  g.restore();
+}
+function grain(g, w, h) { const r = rnd(7); g.fillStyle = 'rgba(255,255,255,.035)'; for (let i = 0; i < w * h / 500; i++) g.fillRect(r() * w, r() * h, 1.5, 1.5); }
+
+const PANELS = [
+  // 1: sunset ocean + palms + car on the coast road
+  (g, w, h) => {
+    sky(g, w, h, '#1d1050', '#d94a8c', '#ff9a6b'); sun(g, w * 0.62, h * 0.5, h * 0.22);
+    g.fillStyle = '#2a1650'; g.fillRect(0, h * 0.62, w, h * 0.38);
+    for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(255,${150 + i * 3},120,${0.5 - i * 0.017})`; g.fillRect(w * 0.62 - (60 - i * 1.5) * 2, h * 0.63 + i * 7, (60 - i * 1.5) * 4, 2); }
+    skyline(g, w, h * 0.62, h * 0.18, '#3a1d63', 3, false);
+    g.fillStyle = '#120720'; g.fillRect(0, h * 0.8, w, h * 0.2);
+    g.fillStyle = '#ff2d8f'; g.fillRect(0, h * 0.8, w, 3);
+    car(g, w * 0.36, h * 0.86, Math.min(w, h * 1.6) / 1100, '#120720', '#ff2d8f');
+    palm(g, w * 0.08, h, h * 0.75, '#0a0414'); palm(g, w * 0.9, h, h * 0.85, '#0a0414'); palm(g, w * 0.78, h, h * 0.55, '#0a0414');
+  },
+  // 2: neon downtown at night
+  (g, w, h) => {
+    sky(g, w, h, '#05030f', '#1a0b3a', '#3d1258');
+    const r = rnd(11); g.fillStyle = '#fff'; for (let i = 0; i < 120; i++) g.fillRect(r() * w, r() * h * 0.5, 1.4, 1.4);
+    skyline(g, w, h * 0.78, h * 0.55, '#1c0f33', 21, true);
+    skyline(g, w, h * 0.92, h * 0.4, '#0d0619', 5, true);
+    g.fillStyle = '#05020a'; g.fillRect(0, h * 0.92, w, h);
+    g.save(); g.font = `400 ${h * 0.07}px Monoton, Impact`; g.textAlign = 'center'; g.shadowBlur = 25;
+    g.shadowColor = g.fillStyle = '#ff2d8f'; g.fillText('HOTEL', w * 0.2, h * 0.38);
+    g.shadowColor = g.fillStyle = '#2ef2ff'; g.fillText('CLUB', w * 0.82, h * 0.3); g.restore();
+    palm(g, w * 0.5, h, h * 0.5, '#000');
+  },
+  // 3: synthwave grid and the tank silhouette
+  (g, w, h) => {
+    sky(g, w, h, '#10062b', '#5b1d7a', '#ff6a5b'); sun(g, w * 0.5, h * 0.55, h * 0.26);
+    g.fillStyle = '#12052a'; g.fillRect(0, h * 0.58, w, h); grid(g, w, h, h * 0.58, '#ff2d8f');
+    g.save(); g.translate(w * 0.5, h * 0.82); const s = h / 700; g.scale(s, s); g.fillStyle = '#05020c'; g.shadowBlur = 30; g.shadowColor = '#2ef2ff';
+    g.beginPath(); g.moveTo(-230, 0); g.lineTo(-250, -40); g.lineTo(250, -40); g.lineTo(230, 0); g.closePath(); g.fill();
+    g.fillRect(-190, -95, 380, 58); g.beginPath(); g.moveTo(-90, -95); g.lineTo(-70, -150); g.lineTo(90, -150); g.lineTo(110, -95); g.fill(); g.fillRect(100, -135, 260, 16);
+    g.restore();
+    palm(g, w * 0.06, h, h * 0.65, '#05020c'); palm(g, w * 0.95, h, h * 0.7, '#05020c');
+  },
+  // 4: beach daytime boardwalk
+  (g, w, h) => {
+    sky(g, w, h, '#2b8fd6', '#7cc8f0', '#ffe2b0');
+    g.fillStyle = '#1aa3b8'; g.fillRect(0, h * 0.55, w, h * 0.15);
+    g.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 30; i++) g.fillRect((i * 97) % w, h * 0.57 + (i % 5) * 12, 40, 2);
+    g.fillStyle = '#f2d59a'; g.fillRect(0, h * 0.7, w, h * 0.3);
+    const cols = ['#ff4fa3', '#2ef2ff', '#ffd23f', '#7dffb0'];
+    for (let i = 0; i < 5; i++) { const x = w * (0.15 + i * 0.18), y = h * 0.8; g.fillStyle = '#ddd'; g.fillRect(x - 2, y - h * 0.15, 4, h * 0.15); g.fillStyle = cols[i % 4]; g.beginPath(); g.moveTo(x - h * 0.09, y - h * 0.13); g.quadraticCurveTo(x, y - h * 0.22, x + h * 0.09, y - h * 0.13); g.fill(); }
+    g.fillStyle = '#c9895a'; g.fillRect(0, h * 0.9, w, h * 0.1);
+    palm(g, w * 0.92, h, h * 0.9, '#1d3a2a'); palm(g, w * 0.04, h, h * 0.7, '#1d3a2a');
+  },
+];
+
+let timer = 0, tipT = 0;
+function startLoadScreen() {
+  const A = document.getElementById('lsA'), B = document.getElementById('lsB'), tip = document.getElementById('lsTip');
+  if (!A) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const paint = (cv, i) => { const w = cv.width = innerWidth * dpr, h = cv.height = innerHeight * dpr; const g = cv.getContext('2d'); PANELS[i % PANELS.length](g, w, h); grain(g, w, h); };
+  let idx = Math.floor(Math.random() * PANELS.length), front = A, back = B;
+  paint(front, idx); front.style.opacity = 1; back.style.opacity = 0;
+  let ti = Math.floor(Math.random() * TIPS.length); tip.textContent = TIPS[ti];
+  // slow ken-burns drift
+  let z = 0; const drift = () => { z += 0.0004; front.style.transform = `scale(${1.04 + Math.sin(z * 6) * 0.03}) translateX(${Math.sin(z * 4) * 1.2}%)`; if (timer) requestAnimationFrame(drift); };
+  timer = setInterval(() => {
+    idx++; paint(back, idx); back.style.opacity = 1; front.style.opacity = 0; [front, back] = [back, front];
+    ti = (ti + 1) % TIPS.length; tip.style.opacity = 0; setTimeout(() => { tip.textContent = TIPS[ti]; tip.style.opacity = 1; }, 500);
+  }, 4200);
+  requestAnimationFrame(drift);
+}
+function stopLoadScreen() { clearInterval(timer); timer = 0; }
+// keep the screen up for at least this long so the art is seen
+
+
+window.__lsStart=performance.now();startLoadScreen();window.__lsStop=stopLoadScreen;
+</script>
+<script>/*THREE*/</script>
+<script>/*GAME*/</script>
+</body></html>
