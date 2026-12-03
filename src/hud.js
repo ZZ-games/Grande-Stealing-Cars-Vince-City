@@ -145,8 +145,8 @@ export function updateHUD(dt) {
   HUD.zoneT -= dt;
   if (P.car) { el.speedo.style.display = 'block'; el.speedo.innerHTML = `${Math.round(Math.abs(P.car.vF) * 2.237)}<small> MPH</small><div class="cbar"><i style="width:${clamp(P.car.hp / P.car.spec.hp * 100, 0, 100)}%"></i></div>`; } else el.speedo.style.display = 'none';
   const showCross = !P.car && !P.dead && !G.cutscene && (P.aiming || IS_TOUCH && P.cur !== 'fists');
-  const scoped = P.aiming && w.scope && !P.car;
-  el.cross.style.display = showCross && !scoped ? 'block' : 'none';
+  const scoped = P.ads && w.scope && !P.car;
+  el.cross.style.display = showCross && !scoped ? 'block' : 'none'; el.cross.classList.toggle('ads', !!P.ads);
   el.scope.style.display = scoped ? 'block' : 'none';
   if (HUD.objective !== lastObj) { lastObj = HUD.objective; objT = 8; } objT -= dt;
   el.obj.textContent = HUD.objective; el.obj.classList.toggle('show', !!HUD.objective && !G.cutscene && (objT > 0 || HUD.forceObj));

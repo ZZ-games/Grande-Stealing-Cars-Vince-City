@@ -5,12 +5,12 @@ import { smoke, sparks, explosion } from './fx.js';
 import { sfx } from './audio.js';
 
 export const SPECS = {
-  sedan: { maxV: 44, accel: 12.5, grip: 10, steer: 0.6, hp: 100, mass: 1.0, name: 'Bravura Sedan', value: 900 },
-  coupe: { maxV: 62, accel: 18, grip: 11, steer: 0.58, hp: 90, mass: 0.9, name: 'Vortex GT', value: 3500 },
-  suv: { maxV: 41, accel: 11, grip: 9, steer: 0.55, hp: 130, mass: 1.4, name: 'Piedmont SUV', value: 1600 },
-  pickup: { maxV: 40, accel: 11, grip: 8.5, steer: 0.55, hp: 130, mass: 1.4, name: 'Ridgeline Hauler', value: 1400 },
-  van: { maxV: 35, accel: 9, grip: 8, steer: 0.5, hp: 140, mass: 1.6, name: 'Courier Van', value: 1100 },
-  police: { maxV: 52, accel: 15, grip: 11, steer: 0.6, hp: 150, mass: 1.2, name: 'Coast Police Interceptor', value: 0 },
+  sedan: { maxV: 44, accel: 12.5, grip: 10, steer: 0.6, hp: 160, mass: 1.0, name: 'Bravura Sedan', value: 900 },
+  coupe: { maxV: 62, accel: 18, grip: 11, steer: 0.58, hp: 144, mass: 0.9, name: 'Vortex GT', value: 3500 },
+  suv: { maxV: 41, accel: 11, grip: 9, steer: 0.55, hp: 208, mass: 1.4, name: 'Piedmont SUV', value: 1600 },
+  pickup: { maxV: 40, accel: 11, grip: 8.5, steer: 0.55, hp: 208, mass: 1.4, name: 'Ridgeline Hauler', value: 1400 },
+  van: { maxV: 35, accel: 9, grip: 8, steer: 0.5, hp: 224, mass: 1.6, name: 'Courier Van', value: 1100 },
+  police: { maxV: 52, accel: 15, grip: 11, steer: 0.6, hp: 240, mass: 1.2, name: 'Coast Police Interceptor', value: 0 },
   tank: { maxV: 17, accel: 6, grip: 14, steer: 0.9, hp: 2500, mass: 8, name: 'M-77 Battle Tank', value: 0 },
 };
 const PAINTS = [0x0e0e10, 0xf2f2f2, 0x8c9096, 0x1c2a4a, 0x7a1018, 0x24452f, 0xc9a24a, 0x2d6fb5, 0x5b6770, 0xd7d0c0, 0x3a2a22, 0xb5121b, 0xe36414, 0x1aa39a, 0x5a2b82];
@@ -48,8 +48,11 @@ export class Car {
     this.body.rotation.set(this.pitch, 0, this.roll);
   }
   remove() { scene.remove(this.root); const i = cars.indexOf(this); if (i >= 0) cars.splice(i, 1); this.removed = true; }
-  damage(d, src) {
-    if (this.wreck) return; this.hp -= d;
+  damage(d, src, blast) {
+    if (this.wreck) return;
+    // tougher cars: crashes and bullets do far less, and the player's ride is extra sturdy
+    if (!blast && this.type !== 'tank') d *= this.driver === 'player' ? 0.35 : 0.55;
+    this.hp -= d;
     if (this.hp <= 0 && !this.burn) this.burn = 3.5;
     if (this.onDamage) this.onDamage(d, src);
   }
@@ -84,22 +87,23 @@ export class Car {
     const sp = this.spec, maxV = sp.maxV * (this.hp < 20 ? 0.6 : 1), [fx, fz] = this.fwd();
     let v = this.vx * fx + this.vz * fz; const thr = this.thr, st = this.str;
     this.braking = false;
-    if (thr > 0) { if (v < -0.5) { v += 40 * dt; this.braking = true; } else v += (sp.accel * 1.9 * (1 - clamp(v / maxV, 0, 1)) + 2) * dt; }
+    if (thr > 0) { if (v < -0.5) { v += 40 * dt; this.braking = true; } else v += (sp.accel * 1.9 * (1 - clamp(v / maxV, 0, 1) ** 1.5) + 2.5) * dt; }
     else if (thr < 0) { if (v > 0.5) { v -= 42 * dt; this.braking = true; } else v -= Math.max(0, 14 * (1 + v / 12)) * dt; }
     else v -= Math.sign(v) * Math.min(Math.abs(v), (4 + Math.abs(v) * 0.07) * dt);
     if (this.hb) { v -= Math.sign(v) * Math.min(Math.abs(v), 30 * dt); this.braking = Math.abs(v) > 1; }
     v = clamp(v, -11, maxV);
     const maxSt = 0.62 / (1 + Math.abs(v) * 0.05);
-    this.steerVis = damp(this.steerVis, st * maxSt, 12, dt);
-    this.yawRate = (v / 2.8) * Math.tan(this.steerVis) * (this.hb ? 1.5 : 1);
+    this.steerVis = damp(this.steerVis, st * maxSt, st ? 7 : 13, dt);
+    // a little weight: yaw builds up instead of snapping
+    this.yawRate = damp(this.yawRate, (v / 2.8) * Math.tan(this.steerVis) * (this.hb ? 1.6 : 1), this.hb ? 6 : 11, dt);
     this.h += this.yawRate * dt;
     const nfx = Math.sin(this.h), nfz = Math.cos(this.h);
     const prevVx = this.vx, prevVz = this.vz;
     // keep a touch of slide when handbraking for drift smoke, otherwise full grip
-    const keep = this.hb ? Math.exp(-3 * dt) : 0;
+    const keep = this.hb ? Math.exp(-2.5 * dt) : Math.exp(-(Math.abs(v) > 25 ? 9 : 22) * dt);
     const vR = (this.vx * -nfz + this.vz * nfx) * keep;
     this.vx = nfx * v - nfz * vR; this.vz = nfz * v + nfx * vR; this.vF = v;
-    if (this.hb && Math.abs(v) > 8 && Math.random() < dt * 30) smoke(this.x - nfx * this.len * 0.35, 0.3, this.z - nfz * this.len * 0.35, false, false);
+    if ((this.hb && Math.abs(v) > 8 || Math.abs(vR) > 3.5) && Math.random() < dt * 30) smoke(this.x - nfx * this.len * 0.35, 0.3, this.z - nfz * this.len * 0.35, false, false);
     return [prevVx, prevVz, nfx, nfz];
   }
   physics(dt) {
@@ -307,7 +311,7 @@ export function carCollisions() {
           a.yawRate += (Math.random() - 0.5) * rv * 0.08; b.yawRate += (Math.random() - 0.5) * rv * 0.08;
           if (a.type === 'tank' || b.type === 'tank') { const o = a.type === 'tank' ? b : a; if (rv > 1.5) { o.damage(rv * 25, a.type === 'tank' ? a : b); o.lastAttacker = G.player && G.player.car && G.player.car.type === 'tank' ? G.player : null; } }
           if (rv > 5) {
-            const dmg = (rv - 4) * 2.2;
+            const dmg = (rv - 7) * 1.6;
             a.damage(dmg / ma, b); b.damage(dmg / mb, a);
             if (rv > 8) sparks((p[0] + q[0]) / 2, 0.8, (p[1] + q[1]) / 2, 10);
             if (a.driver === 'player' || b.driver === 'player') { sfx('crash', Math.min(1, rv / 18)); G.events.emit('carHit', { a, b, rv }); }

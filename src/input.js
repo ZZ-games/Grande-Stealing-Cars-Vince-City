@@ -38,7 +38,7 @@ export function readKeys() {
   I.lookX += ((k.ArrowRight ? 1 : 0) - (k.ArrowLeft ? 1 : 0)) * 14 * cs;
   I.lookY += ((k.ArrowDown ? 1 : 0) - (k.ArrowUp ? 1 : 0)) * 9 * cs;
   if (k.ArrowLeft || k.ArrowRight || k.ArrowUp || k.ArrowDown || false) I.lookKeys = true; else I.lookKeys = false;
-  I.kbFire = !!(k.KeyF || k.KeyK); I.kbAim = I.kbFire || I.aimToggle; I.fire = false; I.aim = false;
+  I.kbFire = !!(k.KeyF || k.KeyK); I.ads = !!k.KeyQ || I.aimToggle; I.kbAim = I.kbFire && !I.ads; I.fire = false; I.aim = false;
   I.sprint = !!(k.ShiftLeft || k.ShiftRight); I.hb = !!k.Space;
 }
 

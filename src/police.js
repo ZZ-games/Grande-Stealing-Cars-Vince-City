@@ -7,12 +7,14 @@ import { setSiren, sfx } from './audio.js';
 import { explosion, smoke } from './fx.js';
 
 // Heat-based wanted system: crimes add heat, stars come from thresholds, evading clears it.
-const STARS = [1, 4, 9, 16, 26];
+const STARS = [1, 4, 12, 28, 55];
 export const POL = { heat: 0, evade: 0, lastSeen: null, bust: 0, heli: null, spawnT: 0, locked: 0 };
 G.wanted = 0;
 export function crime(heat) {
   if (G.cutscene || G.player?.dead || (G.cheats && G.cheats.neverWanted)) return;
-  POL.heat = Math.min(80, POL.heat + heat); POL.evade = 0;
+  // one crime can push you up at most one star: 5 stars takes a long fight, not one cop kill
+  const capS = Math.min(STARS.length - 1, G.wanted); const cap = STARS[capS] + (G.wanted >= 1 ? 0.01 : 0);
+  POL.heat = Math.min(100, POL.heat + heat, Math.max(POL.heat, cap)); POL.evade = 0;
   const s = STARS.filter(t => POL.heat >= t).length;
   if (s > G.wanted) { G.wanted = Math.max(G.wanted, s); G.events.emit('wanted', G.wanted); }
   if (G.player) POL.lastSeen = G.player.pos();
@@ -38,10 +40,10 @@ function copSees(P) {
 }
 function spawnCopCar(P) {
   const pp = P.pos();
-  const p = randomLanePoint(110, 230, pp.x, pp.z); if (!p) return;
+  const p = randomLanePoint(90, 200, pp.x, pp.z); if (!p) return;
   const c = new Car('police', p.x, p.z, p.h); c.driver = { npc: true, cop: true }; c.siren = true;
   c.ai = { mode: 'police', e: p.e, s: p.s, lane: 0, next: null }; c.vx = Math.sin(p.h) * 15; c.vz = Math.cos(p.h) * 15;
-  c.officers = G.wanted >= 3 ? 2 : 1; c.persist = false;
+  c.officers = G.wanted >= 2 ? 2 : 1; c.persist = false;
 }
 function buildHeli() {
   const g = new THREE.Group();
@@ -71,9 +73,9 @@ export function updatePolice(dt) {
     G.evadeFrac = POL.evade > 1 ? POL.evade / need : 0;
     if (POL.evade > need && !POL.locked) { setWanted(0); G.events.emit('evaded'); }
     // dispatch
-    const want = [0, 1, 2, 4, 6, 8][G.wanted];
+    const want = [0, 2, 4, 6, 9, 12][G.wanted];
     let n = 0; for (const c of cars) if (c.type === 'police' && !c.wreck && c.ai?.mode === 'police') n++;
-    POL.spawnT -= dt; if (n < want && POL.spawnT <= 0) { POL.spawnT = 2.5; spawnCopCar(P); }
+    POL.spawnT -= dt; if (n < want && POL.spawnT <= 0) { POL.spawnT = [0, 3, 2.2, 1.6, 1.2, 0.9][G.wanted]; spawnCopCar(P); if (G.wanted >= 3 && n + 1 < want) spawnCopCar(P); }
     // officers bail out when their car is close and slow
     for (const c of cars) {
       if (c.type !== 'police' || c.wreck || c.ai?.mode !== 'police' || !c.officers) continue;

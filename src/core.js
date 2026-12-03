@@ -31,7 +31,7 @@ export const IS_TOUCH_DEVICE = (navigator.maxTouchPoints > 1) || ('ontouchstart'
 export const IS_TOUCH = false;
 
 export const QUALITY = {
-  low:    { ratio: 0.85, shadow: 1024, shadowDist: 60, bloom: false, grade: false, trees: 0.5, traffic: 18, peds: 26, fogFar: 900 },
+  low:    { ratio: 0.8, shadow: 1024, shadowDist: 50, bloom: false, grade: false, trees: 0.45, traffic: 14, peds: 20, fogFar: 800 },
   medium: { ratio: 1.0,  shadow: 1536, shadowDist: 80, bloom: true,  grade: true,  trees: 0.8, traffic: 24, peds: 36, fogFar: 1300 },
   high:   { ratio: 1.5,  shadow: 2048, shadowDist: 110, bloom: true, grade: true,  trees: 1.0, traffic: 32, peds: 48, fogFar: 1700 },
 };
@@ -161,14 +161,15 @@ export function setupPost() {
   post.composer = comp;
   resize();
 }
+export function setDynScale(k) { G.dynScale = k; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, G.Q.ratio * (IS_TOUCH_DEVICE ? 1 : 1.3) * k)); if (post.composer && post.composer.setPixelRatio) post.composer.setPixelRatio(renderer.getPixelRatio()); resize(); }
 export function setQuality(name) {
   G.qualityName = name; G.Q = QUALITY[name];
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, G.Q.ratio * (IS_TOUCH_DEVICE ? 1 : 1.3)));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, G.Q.ratio * (IS_TOUCH_DEVICE ? 1 : 1.3) * (G.dynScale || 1)));
   sun.shadow.mapSize.set(G.Q.shadow, G.Q.shadow);
   if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
   scene.fog.far = G.Q.fogFar;
   setupPost();
-  try { localStorage.setItem('qc_quality', name); } catch (e) { }
+  try { localStorage.setItem('nc_quality', name); } catch (e) { }
 }
 // viewport size that follows Safari's collapsing toolbars, rotation and split view
 export function viewSize() { const vv = window.visualViewport; return [Math.round(vv ? vv.width : innerWidth), Math.round(vv ? vv.height : innerHeight)]; }

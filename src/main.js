@@ -1,4 +1,4 @@
-import { THREE, G, $, scene, camera, renderer, render, updateSky, setQuality, resize, checkResize, IS_TOUCH, IS_TOUCH_DEVICE, QUALITY, rand, rint, pick, clamp, hypot, grade } from './core.js';
+import { THREE, G, $, scene, camera, renderer, render, updateSky, setQuality, setDynScale, resize, checkResize, IS_TOUCH, IS_TOUCH_DEVICE, QUALITY, rand, rint, pick, clamp, hypot, grade } from './core.js';
 // tiny event bus used by every module
 const _ev = {}; G.events = { on(n, f) { (_ev[n] = _ev[n] || []).push(f); }, off(n, f) { _ev[n] = (_ev[n] || []).filter(x => x !== f); }, emit(n, d) { for (const f of _ev[n] || []) f(d); } };
 
@@ -27,7 +27,7 @@ let player;
 async function boot() {
   const bar = $('loadbar'), msg = $('loadmsg'), t0 = performance.now(); startLoadScreen();
   const step = (t, p) => new Promise(r => { msg.textContent = t; bar.style.width = (p * 100) + '%'; setTimeout(r, 30); });
-  let q = 'medium'; try { q = localStorage.getItem('nc_quality') || (IS_TOUCH_DEVICE ? 'medium' : 'high'); } catch (e) { }
+  let q = 'medium'; try { q = localStorage.getItem('nc_quality') || (IS_TOUCH_DEVICE ? 'low' : 'high'); } catch (e) { }
   setQuality(q);
   await step('Loading vehicles & weapons', 0.05);
   await loadAssets(p => { bar.style.width = (5 + p * 30) + '%'; });
@@ -41,6 +41,11 @@ async function boot() {
   for (let i = 0; i < 40; i++) spawnParked();
   initInput(canvas);
   updateSky(player.pos()); resize();
+  // warm up: compile every shader and draw the spawn area from all sides behind the loading screen,
+  // so the first seconds of play don't stutter (big win on iPad Safari)
+  await step('Warming up', 0.9);
+  try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch (e) { }
+  { const p = player.pos(); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; camera.position.set(p.x + Math.sin(a) * 8, 4, p.z + Math.cos(a) * 8); camera.lookAt(p.x, 2, p.z); updateWorld(0); render(); await new Promise(r => setTimeout(r, 16)); } }
   await step('', 1);
   const wait = MIN_LOAD_MS - (performance.now() - t0); if (wait > 0) await new Promise(r => setTimeout(r, wait));
   stopLoadScreen(); $('loading').style.display = 'none'; $('title').classList.add('show');
@@ -91,11 +96,11 @@ G.events.on('loud', e => scareAround(e.x, e.z, 60));
 G.events.on('explosion', e => { handleExplosion(e); if (e.src === player && (witnesses(e.x, e.z, 50) || copNear(e.x, e.z, 80))) crime(4); });
 G.events.on('death', ({ a, src }) => {
   if (src !== player && !(src && src.driver === 'player')) return;
-  if (a.kind === 'cop') crime(8);
+  if (a.kind === 'cop') crime(4);
   else if (a.kind === 'ped' && (witnesses(a.x, a.z, 40) || copNear(a.x, a.z, 70))) crime(3);
   else if (a.kind === 'enemy' && copNear(a.x, a.z, 50)) crime(2);
 });
-G.events.on('pedHurt', a => { if (a.kind === 'cop') crime(4); });
+G.events.on('pedHurt', a => { if (a.kind === 'cop') crime(1.5); });
 G.events.on('carjack', c => { if (witnesses(c.x, c.z, 25) || copNear(c.x, c.z, 50)) crime(1.5); });
 G.events.on('crime', e => crime(e.heat));
 G.events.on('carHit', ({ a, b, rv }) => { const o = a.driver === 'player' ? b : a; if (o.type === 'police' && o.driver && rv > 6) crime(3); });
@@ -108,7 +113,7 @@ G.events.on('cash', a => toast('+$' + a, 1.2));
 G.events.on('hitmark', e => { hitMarker(e); sfx(e.kill ? 'kill' : 'hit'); });
 // cop car destroyed by the player
 const origExplode = Car.prototype.explode;
-Car.prototype.explode = function () { const was = this.wreck; origExplode.call(this); if (!was && this.type === 'police' && this.lastAttacker === player) crime(8); };
+Car.prototype.explode = function () { const was = this.wreck; origExplode.call(this); if (!was && this.type === 'police' && this.lastAttacker === player) crime(5); };
 // heli can be shot: register as extra target for hitscan
 G.extraTargets = G.extraTargets || [];
 
@@ -226,7 +231,10 @@ function frame(now) {
   checkResize();
   fpsAcc += dt; fpsN++; if (fpsAcc > 1) { G.fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0;
     if (G.started && !G.paused && !G.cutscene) { G.slow = G.fps < 24 ? (G.slow || 0) + 1 : 0;
-      if (G.slow >= 6 && G.qualityName !== 'low') { const nq = G.qualityName === 'high' ? 'medium' : 'low'; setQuality(nq); markQ(); toast('Graphics lowered to ' + nq.toUpperCase() + ' for smoother play', 3); G.slow = 0; } } }
+      // dynamic resolution first: shave pixels before dropping a whole quality level
+      if (G.fps < 28 && (G.dynScale || 1) > 0.62) { setDynScale(Math.max(0.6, (G.dynScale || 1) - 0.08)); }
+      else if (G.fps > 52 && (G.dynScale || 1) < 1) { setDynScale(Math.min(1, (G.dynScale || 1) + 0.04)); }
+      if (G.slow >= 6 && G.qualityName !== 'low' && (G.dynScale || 1) <= 0.62) { const nq = G.qualityName === 'high' ? 'medium' : 'low'; setQuality(nq); markQ(); toast('Graphics lowered to ' + nq.toUpperCase() + ' for smoother play', 3); G.slow = 0; } } }
   if (G.started && !G.paused) {
     if (took('wheel') || took('weapon')) toggleWheel();
     if (took('sandbox')) toggleSandbox();

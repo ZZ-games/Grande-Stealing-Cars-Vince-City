@@ -3,7 +3,7 @@ const TIPS = [
   'Press J any time to grab a street job and earn quick cash.',
   'Sunset Motors sells everything on four wheels — even a tank.',
   'Neon Body Works will respray your ride and shake off the cops.',
-  'Hold F to shoot. It locks on to the closest target by itself.',
+  'Hold F to shoot with auto lock-on, or hold Q to aim down sights.',
   'Arrow keys swing the camera around.',
   'Burger Shack on Sunset Strip patches you up for $25.',
   'Tab opens the weapon wheel. C and X cycle weapons.',

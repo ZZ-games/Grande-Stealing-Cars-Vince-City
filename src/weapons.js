@@ -71,7 +71,7 @@ export function applyHit(hit, dmg, src, d, pt) {
   if (hit.kind === 'actor') { const was = hit.a.dead; hit.a.damage(dmg * (hit.head ? 2.6 : 1), src, d); blood(pt.x, pt.y, pt.z); if (src === G.player) G.events.emit('hitmark', { kill: !was && hit.a.dead, head: hit.head }); }
   else if (hit.kind === 'player') { G.player.damage(dmg, src); blood(pt.x, pt.y, pt.z); }
   else if (hit.kind === 'extra') { hit.x.hit(dmg, src); sparks(pt.x, pt.y, pt.z, 4); }
-  else if (hit.kind === 'car') { if (src === G.player) G.events.emit('hitmark', { kill: false, car: true }); hit.c.lastAttacker = src; hit.c.damage(dmg * 0.35, src); sparks(pt.x, pt.y, pt.z, 4); if (hit.c.driver && hit.c.driver.npc && src === G.player) G.events.emit('shotCar', hit.c); }
+  else if (hit.kind === 'car') { if (src === G.player) G.events.emit('hitmark', { kill: false, car: true }); hit.c.lastAttacker = src; hit.c.damage(dmg * 0.25, src); sparks(pt.x, pt.y, pt.z, 4); if (hit.c.driver && hit.c.driver.npc && src === G.player) G.events.emit('shotCar', hit.c); }
   else if (hit.t < 1e8) { sparks(pt.x, pt.y, pt.z, 5); if (d) bulletHole(pt.x, pt.y, pt.z, d.x, d.y, d.z); }
 }
 const _d = new THREE.Vector3(), _o = new THREE.Vector3();
@@ -165,7 +165,7 @@ export function updateProjectiles(dt) {
 export function handleExplosion(e) {
   const r = e.r || 8;
   for (const a of G.peds) { if (a.dead) continue; const d = hypot(a.x - e.x, a.z - e.z); if (d < r) a.damage(e.dmg * (1 - d / r), e.src, new THREE.Vector3(a.x - e.x, 1, a.z - e.z).normalize(), true); }
-  for (const c of cars) { const d = hypot(c.x - e.x, c.z - e.z); if (d < r * 1.3 && d > 0.1) { c.lastAttacker = e.src; c.damage(e.dmg * 0.9 * (1 - d / (r * 1.3)), e.src); c.vx += (c.x - e.x) / d * 10 * (1 - d / r); c.vz += (c.z - e.z) / d * 10 * (1 - d / r); c.yawRate += rand(-2, 2); } }
+  for (const c of cars) { const d = hypot(c.x - e.x, c.z - e.z); if (d < r * 1.3 && d > 0.1) { c.lastAttacker = e.src; c.damage(e.dmg * 0.9 * (1 - d / (r * 1.3)), e.src, true); c.vx += (c.x - e.x) / d * 10 * (1 - d / r); c.vz += (c.z - e.z) / d * 10 * (1 - d / r); c.yawRate += rand(-2, 2); } }
   const P = G.player; if (P && !P.dead) { const px = P.car ? P.car.x : P.x, pz = P.car ? P.car.z : P.z; const d = hypot(px - e.x, pz - e.z); if (d < r && !P.car) P.damage(e.dmg * 0.7 * (1 - d / r), e.src, true); }
   if (P) { const d = hypot(P.x - e.x, P.z - e.z); G.shake = Math.max(G.shake || 0, clamp(1.2 - d / 50, 0, 1)); }
   G.events.emit('loud', { x: e.x, z: e.z, src: e.src });

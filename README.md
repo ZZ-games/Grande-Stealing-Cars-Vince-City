@@ -13,7 +13,7 @@ An original open-world sandbox in your browser — sunset beaches, a neon strip,
 | E | Get in / out · carjack · shops |
 | Space | Jump · handbrake |
 | Shift | Sprint |
-| L | Aim toggle |
+| Q | Hold to aim down sights (L toggles) |
 | J | Start a job |
 | C / X · 1–9 | Switch weapon · Tab weapon wheel |
 | V | Reload · G grenade |

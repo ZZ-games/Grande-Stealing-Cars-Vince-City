@@ -70,13 +70,14 @@ export class Player {
     this.updateCamera(dt);
   }
   updateFoot(dt, ctl) {
-    const c = this.cam, FIRE = I.kbFire, aimHeld = ctl && I.kbAim && this.cur !== 'fists';
+    const c = this.cam, FIRE = I.kbFire, ads = ctl && I.ads && !WEAPONS[this.cur].melee, aimHeld = ctl && I.kbAim && this.cur !== 'fists';
+    this.ads = ads;
     let mx = ctl ? I.mx : 0, my = ctl ? I.my : 0;
     const fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw), rx = Math.cos(c.yaw), rz = -Math.sin(c.yaw);
     let wx = fx * my + rx * mx, wz = fz * my + rz * mx; const l = Math.hypot(wx, wz);
-    this.stamina = this.stamina ?? 100; const sprint = I.sprint && !aimHeld && this.stamina > 2 && Math.hypot(mx, my) > 0.1;
+    this.stamina = this.stamina ?? 100; const sprint = I.sprint && !aimHeld && !ads && this.stamina > 2 && Math.hypot(mx, my) > 0.1;
     this.stamina = clamp(this.stamina + (sprint ? -14 : 22) * dt, 0, 100);
-    const sp = (aimHeld ? 2.6 : sprint ? 7.4 : 4.4) * (G.cheats && G.cheats.fastRun ? 1.7 : 1);
+    const sp = (ads ? 2.2 : aimHeld ? 2.6 : sprint ? 7.4 : 4.4) * (G.cheats && G.cheats.fastRun ? 1.7 : 1);
     if (l > 1) { wx /= l; wz /= l; }
     const tvx = wx * sp * Math.min(1, l * 1.2), tvz = wz * sp * Math.min(1, l * 1.2);
     this.vx = damp(this.vx, tvx, this.onGround ? 12 : 2, dt); this.vz = damp(this.vz, tvz, this.onGround ? 12 : 2, dt);
@@ -97,7 +98,7 @@ export class Player {
       }
     }
     this.speedNow = Math.hypot(this.vx, this.vz);
-    const aiming = aimHeld || (FIRE && ctl && this.cur !== 'fists');
+    const aiming = ads || aimHeld || (FIRE && ctl && this.cur !== 'fists');
     this.updateLock(dt, aimHeld);
     const prevH = this.h;
     if (aiming) this.h += angDiff(this.h, c.yaw + Math.PI) * Math.min(1, dt * 18);
@@ -146,7 +147,7 @@ export class Player {
     // direction from camera through the crosshair; on touch, assist toward the closest valid target
     camera.getWorldDirection(out);
     {
-      let best = null, bs = Math.cos(THREE.MathUtils.degToRad(this.car ? 12 : 18));
+      let best = null, bs = Math.cos(THREE.MathUtils.degToRad(this.car ? 12 : this.ads ? 3.5 : 18));
       for (const a of peds) {
         if (a.dead || (a.kind === 'ped' && !a.hostile && !a.angryAtPlayer) || (a.kind === 'cop' && G.wanted === 0) || a.kind === 'npc') continue;
         const dx = a.x - camera.position.x, dy = a.y + 1.2 - camera.position.y, dz = a.z - camera.position.z, d = Math.hypot(dx, dy, dz);
@@ -173,7 +174,7 @@ export class Player {
     else mz.set(this.x, this.y + 1.4, this.z);
     // aim ray starts level with the player so things behind us aren't hit
     const o = camera.position.clone(); const toP = new THREE.Vector3(this.x - o.x, 0, this.z - o.z); o.addScaledVector(dir, Math.max(0, toP.dot(dir)) + 0.2);
-    if (w.rocket || w.thrown) fire(this, this.cur, mz, dir, mz); else fire(this, this.cur, o, dir, mz, this.car ? 0.6 : (this.speedNow > 3 ? 0.7 : 1));
+    if (w.rocket || w.thrown) fire(this, this.cur, mz, dir, mz); else fire(this, this.cur, o, dir, mz, this.car ? 0.6 : this.ads ? (this.speedNow > 1 ? 2 : 3) : (this.speedNow > 3 ? 0.7 : 1));
     G.shake = Math.max(G.shake || 0, w.pellets ? 0.35 : w.rocket ? 0.4 : 0.08);
     G.kick = Math.min(0.09, (G.kick || 0) + (w.pellets ? 0.05 : w.rocket ? 0.06 : w.cat === 'sniper' ? 0.07 : w.cat === 'pistol' ? 0.025 : 0.012)); G.kickYaw = rand(-1, 1) * G.kick * 0.4;
     if (s.clip <= 0 && s.ammo > 0 && !w.thrown) this.reload();
@@ -241,9 +242,10 @@ export class Player {
     const c = this.cam;
     if (G.cutscene) return;
     const sens = I.touch && !I.kb ? 0.0022 : 0.0024;
-    if (I.lookX || I.lookY) { c.yaw -= I.lookX * sens; c.pitch = clamp(c.pitch + I.lookY * sens, -0.55, 1.2); c.lastLook = G.time; }
+    const sk = this.ads && !this.car ? (WEAPONS[this.cur].scope ? 0.28 : 0.5) : 1;
+    if (I.lookX || I.lookY) { c.yaw -= I.lookX * sens * sk; c.pitch = clamp(c.pitch + I.lookY * sens * sk, -0.55, 1.2); c.lastLook = G.time; }
     let tx, ty, tz, dist, side, fov;
-    const scoped = !this.car && this.aiming && WEAPONS[this.cur].scope;
+    const scoped = !this.car && this.ads && WEAPONS[this.cur].scope;
     if (this.car) {
       const car = this.car;
       tx = car.x; ty = car.y + 1.6; tz = car.z;
@@ -253,8 +255,10 @@ export class Player {
     } else {
       tx = this.x; ty = this.y + 1.55; tz = this.z;
       if (!this.aiming && this.speedNow > 1.5 && G.time - c.lastLook > 1.6) { c.yaw += angDiff(c.yaw, this.h + Math.PI) * Math.min(1, dt * 1.1); c.pitch = damp(c.pitch, 0.16, 1.5, dt); }
-      c.aimK = damp(c.aimK, this.aiming ? 1 : 0, 12, dt);
-      dist = lerp(4.2, 1.9, c.aimK); side = lerp(0.45, 0.72, c.aimK); fov = scoped ? WEAPONS[this.cur].scope : lerp(60, 50, c.aimK);
+      c.aimK = damp(c.aimK, this.aiming ? 1 : 0, 12, dt); c.adsK = damp(c.adsK || 0, this.ads ? 1 : 0, 14, dt);
+      // aim down sights: tight over-the-shoulder view, narrow FOV, gun right in front of you
+      dist = lerp(lerp(4.2, 1.9, c.aimK), 1.45, c.adsK); side = lerp(lerp(0.45, 0.72, c.aimK), 0.78, c.adsK);
+      fov = scoped ? WEAPONS[this.cur].scope : lerp(lerp(60, 50, c.aimK), 38, c.adsK); ty -= 0.08 * c.adsK;
       if (scoped) { dist = 0.1; side = 0.2; }
     }
     c.dist = damp(c.dist, dist, 6, dt); c.fov = damp(c.fov, fov, scoped ? 20 : 5, dt);

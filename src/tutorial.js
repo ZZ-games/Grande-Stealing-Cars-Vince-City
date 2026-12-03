@@ -18,6 +18,7 @@ const TIPS = {
   handbrake: () => `Hold ${k('SPACE')} for the handbrake to whip around corners`,
   exitcar: () => `Press ${k('E')} to get out`,
   shoot: () => `Hold ${k('F')} to shoot — it locks on to the closest target`,
+  ads: () => `Hold ${k('Q')} to aim down sights — ${k('← →')} ${k('↑ ↓')} to fine-aim, ${k('F')} to fire`,
   reload: () => `Press ${k('V')} to reload`,
   weapons: () => `${k('C')} ${k('X')} or ${k('1')}–${k('9')} switch guns · ${k('TAB')} weapon wheel`,
   grenade: () => `Press ${k('G')} to throw a grenade`,
@@ -52,6 +53,7 @@ export function updateTutorial(dt) {
     const w = WEAPONS[P.cur];
     if (w && !w.melee && (playT > 12 || peds.some(a => !a.dead && (a.hostile || a.angryAtPlayer || a.kind === 'cop') && hypot(a.x - P.x, a.z - P.z) < 40))) tip('shoot');
     if (seen.shoot && P.weapons[P.cur] && P.weapons[P.cur].clip < (w.clip || 0) * 0.5) tip('reload');
+    if (seen.shoot && playT > 22) tip('ads');
     if (seen.shoot && playT > 40) tip('weapons');
     if (seen.weapons && P.weapons.grenade && playT > 70) tip('grenade');
   } else {

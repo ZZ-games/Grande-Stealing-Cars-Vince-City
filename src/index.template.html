@@ -251,6 +251,7 @@ body:not(.ingame) .hud,body:not(.ingame) #minimapwrap,body:not(.ingame) #touch .
 /* fit short / wide browser tabs */
 @media (max-height:720px){#mini{width:150px!important;height:150px!important}#minimapwrap{width:150px!important}#speedo{font-size:44px!important}#cash{font-size:30px!important}#title .mbtn{font-size:20px!important;min-height:44px!important;padding:6px 30px!important;margin:4px 0!important}.nc,.nc2{font-size:min(13vw,15vh)}#tutor{font-size:17px}}
 @media (max-height:520px){#mini{width:118px!important;height:118px!important}#minimapwrap{width:118px!important}#title .tag,.thint{display:none}}
+#cross.ads{transform:scale(.6)}#cross.ads:before,#cross.ads:after{background:#7dffb0}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="letterbox"></div>
@@ -269,7 +270,7 @@ body:not(.ingame) .hud,body:not(.ingame) #minimapwrap,body:not(.ingame) #touch .
 <div class="hud" id="big"></div>
 <div class="hud" id="evade"></div>
 <div id="sub" class="hud"></div>
-<div id="kbhelp" class="hud"><b>CONTROLS</b><span><kbd>W A S D</kbd> move / drive</span><span><kbd>← → ↑ ↓</kbd> camera</span><span><kbd>Shift</kbd> sprint</span><span><kbd>Space</kbd> jump / handbrake</span><span><kbd>F</kbd> shoot (auto lock-on)</span><span><kbd>E</kbd> get in / out · shops</span><span><kbd>L</kbd> aim toggle</span><span><kbd>J</kbd> start a job</span><span><kbd>C X 1-9</kbd> weapons</span><span><kbd>V</kbd> reload  <kbd>G</kbd> grenade</span><span><kbd>Tab</kbd> weapon wheel</span><span><kbd>R</kbd> radio  <kbd>H</kbd> horn</span><span><kbd>T</kbd> sandbox  <kbd>M</kbd> map</span><span><kbd>Esc</kbd> pause  <kbd>/</kbd> this list</span></div><div id="tutor"></div><div id="ctlmenu"><div class="cbox"><h2>CONTROLS</h2><div class="ctl" id="ctlgrid"></div><button class="mbtn" id="ctlclose">BACK</button></div></div>
+<div id="kbhelp" class="hud"><b>CONTROLS</b><span><kbd>W A S D</kbd> move / drive</span><span><kbd>← → ↑ ↓</kbd> camera</span><span><kbd>Shift</kbd> sprint</span><span><kbd>Space</kbd> jump / handbrake</span><span><kbd>F</kbd> shoot (auto lock-on)</span><span><kbd>E</kbd> get in / out · shops</span><span><kbd>Q</kbd> aim down sights</span><span><kbd>J</kbd> start a job</span><span><kbd>C X 1-9</kbd> weapons</span><span><kbd>V</kbd> reload  <kbd>G</kbd> grenade</span><span><kbd>Tab</kbd> weapon wheel</span><span><kbd>R</kbd> radio  <kbd>H</kbd> horn</span><span><kbd>T</kbd> sandbox  <kbd>M</kbd> map</span><span><kbd>Esc</kbd> pause  <kbd>/</kbd> this list</span></div><div id="tutor"></div><div id="ctlmenu"><div class="cbox"><h2>CONTROLS</h2><div class="ctl" id="ctlgrid"></div><button class="mbtn" id="ctlclose">BACK</button></div></div>
 <div id="err"></div>
 <div id="touch"><div id="touchlayer"></div><div id="stick"><div id="knob"></div></div>
   <div class="btn hide" data-btn="fire"></div><div class="btn hide" data-btn="aim">AIM</div><div class="btn" data-btn="jump">JUMP</div>
@@ -294,7 +295,7 @@ body:not(.ingame) .hud,body:not(.ingame) #minimapwrap,body:not(.ingame) #touch .
     <div class="tabpane" id="tab-settings" style="display:none"><h3>Graphics</h3><p class="dim">Low is best for older iPads; High turns on more trees, traffic, sharper shadows and higher resolution.</p><div class="qrow"><button data-q="low">LOW</button><button data-q="medium">MEDIUM</button><button data-q="high">HIGH</button></div>
       <h3 style="margin-top:26px">Tip</h3><p>On iPad, tap Share → <b>Add to Home Screen</b> to play full-screen.</p></div>
     <div class="tabpane" id="tab-controls" style="display:none"><div class="ctl">
-      <b>W A S D</b><span>Move · drive</span><b>Arrow keys</b><span>Camera</span><b>F</b><span>Shoot (locks on automatically, drive-by with pistol/SMG)</span><b>L</b><span>Aim toggle</span>
+      <b>W A S D</b><span>Move · drive</span><b>Arrow keys</b><span>Camera</span><b>F</b><span>Shoot (locks on automatically, drive-by with pistol/SMG)</span><b>Q</b><span>Hold to aim down sights (arrows fine-aim)</span><b>L</b><span>Toggle aim down sights</span>
       <b>E</b><span>Get in · get out · carjack · shops</span><b>Space</b><span>Jump · handbrake</span><b>Shift</b><span>Sprint</span><b>Tab</b><span>Weapon wheel</span><b>C / X · 1–9</b><span>Switch weapon</span><b>T</b><span>Sandbox menu</span>
       <b>V</b><span>Reload</span><b>G</b><span>Throw grenade</span><b>J</b><span>Start a job</span><b>R</b><span>Radio station</span><b>H</b><span>Horn · sell car at body shop</span><b>M</b><span>Map</span><b>Esc</b><span>Pause</span><b>/</b><span>Show controls list</span></div></div>
   </div>
